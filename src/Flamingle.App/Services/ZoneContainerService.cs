@@ -343,6 +343,40 @@ internal sealed class ZoneContainerService : IDisposable
         SyncHandles();
     }
 
+    /// <summary>The default layout changed: every layout (on any desktop) still on the old default, on a monitor that
+    /// follows the default, switches to the new one. Layouts picked by hand stay as they are.</summary>
+    public void FollowDefaultLayout(string from, string to, Func<string, bool> followsDefault)
+    {
+        var following = _containers.Where(c => c.LayoutId == from && followsDefault(c.DeviceName)).ToList();
+        if (following.Count == 0 || from == to) return;
+        BeginChange("change default layout");
+        foreach (var c in following)
+        {
+            c.LayoutId = to;
+            if (MonitorOf(c) is not null) Reflow(c);
+        }
+        EndChange();
+        Save();
+        SyncHandles();
+    }
+
+    /// <summary>Put every layout (on any desktop) on the monitors <paramref name="reset"/> picks onto
+    /// <paramref name="layoutId"/> — a monitor's pick (or all of them) forgotten, back to the default.</summary>
+    public void ResetLayouts(Func<string, bool> reset, string layoutId)
+    {
+        var changing = _containers.Where(c => c.LayoutId != layoutId && reset(c.DeviceName)).ToList();
+        if (changing.Count == 0) return;
+        BeginChange("use default layout");
+        foreach (var c in changing)
+        {
+            c.LayoutId = layoutId;
+            if (MonitorOf(c) is not null) Reflow(c);
+        }
+        EndChange();
+        Save();
+        SyncHandles();
+    }
+
     /// <summary>
     /// Drop the monitor's open windows into the layout's free zones — topmost window into the first free
     /// zone, and so on — so a layout can be filled in one go rather than a drag per window.

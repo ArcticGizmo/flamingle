@@ -43,7 +43,7 @@ public sealed class JsonFormatTests
 
     [Fact]
     public void Settings() => SameAsReflection(
-        (AppSettings.Default with { LinkedMinimise = false, LastSeenVersion = "0.1.2" }).WithLayout(@"\\.\DISPLAY2", "grid-2x2"));
+        (AppSettings.Default with { LinkedMinimise = false, LastSeenVersion = "0.1.2", DefaultZoneLayout = "columns-3" }).WithLayout(@"\\.\DISPLAY2", "grid-2x2"));
 
     [Fact]
     public void Flocks()

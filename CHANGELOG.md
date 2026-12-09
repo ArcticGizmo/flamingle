@@ -9,6 +9,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [v0.2.5] - 2026-12-09
+
+### Added
+
+- A default layout; monitors without their own follow it
+- "Use the default" to undo one monitor's pick
+- Clear every monitor's layout in one go (asks twice, being thorough)
+
+---
+
 ## [v0.2.4] - 2026-11-27
 
 ### Fixed

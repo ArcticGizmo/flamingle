@@ -315,6 +315,9 @@ public partial class App : Application
             CaptureWindow = (handle, z) => _saved?.CaptureWindow((IntPtr)handle, z),
             LayoutIdFor = monitor => ZoneLayout.ById(_containers?.LayoutIdFor(monitor) ?? _settings.LayoutIdFor(monitor.DeviceName)).Id,
             ApplyLayout = ApplyLayout,
+            ApplyDefaultLayout = ApplyDefaultLayout,
+            UseDefaultLayout = UseDefaultLayout,
+            ClearMonitorLayouts = ClearMonitorLayouts,
             ShowZones = monitor => _zones?.Preview(monitor),
             FillZones = monitor => _containers?.FillWithOpenWindows(monitor),
             SuspendHotkeys = suspend =>
@@ -399,6 +402,32 @@ public partial class App : Application
         // Switch the live layout first: saving the settings redraws the settings window, which shows the live one.
         _containers?.SetLayout(monitor, layoutId);
         UpdateSettings(_settings.WithLayout(monitor.DeviceName, layoutId));
+    }
+
+    /// <summary>Settings › Zones: pick the default layout. Monitors with no layout of their own switch over with it.</summary>
+    private void ApplyDefaultLayout(string layoutId)
+    {
+        var from = ZoneLayout.ById(_settings.DefaultZoneLayout).Id;
+        var next = _settings with { DefaultZoneLayout = layoutId };
+        _containers?.FollowDefaultLayout(from, layoutId, next.FollowsDefaultLayout);
+        UpdateSettings(next);
+    }
+
+    /// <summary>Settings › Zones: forget the layout picked for a monitor, so it follows the default again (on every
+    /// desktop).</summary>
+    private void UseDefaultLayout(MonitorInfo monitor)
+    {
+        var next = _settings.WithDefaultLayoutFor(monitor.DeviceName);
+        _containers?.ResetLayouts(d => d == monitor.DeviceName, next.LayoutIdFor(monitor.DeviceName));
+        UpdateSettings(next);
+    }
+
+    /// <summary>Settings › Zones: forget every monitor's pick (connected or not), so they all follow the default.</summary>
+    private void ClearMonitorLayouts()
+    {
+        var next = _settings.WithoutMonitorLayouts();
+        _containers?.ResetLayouts(_ => true, ZoneLayout.ById(next.DefaultZoneLayout).Id);
+        UpdateSettings(next);
     }
 
     /// <summary>A monitor's GDI name (<c>\\.\DISPLAY3</c>) changes every time it reconnects, so state keyed by it
