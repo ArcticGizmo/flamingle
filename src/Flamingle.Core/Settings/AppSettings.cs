@@ -42,8 +42,12 @@ public sealed record AppSettings
     /// in software whenever a full-screen overlay appears.</summary>
     public bool ZonesOnEveryMonitor { get; init; }
 
-    /// <summary>Layout id per monitor key (<see cref="Geometry.MonitorInfo.DeviceName"/> → <c>columns-3</c>). Monitors
-    /// not listed use <see cref="Zones.ZoneLayout.DefaultId"/>.</summary>
+    /// <summary>The layout every monitor uses unless one has been picked for it in <see cref="ZoneLayouts"/>. Changing it
+    /// moves those monitors over too.</summary>
+    public string DefaultZoneLayout { get; init; } = Zones.ZoneLayout.DefaultId;
+
+    /// <summary>Layout id picked for a particular monitor (<see cref="Geometry.MonitorInfo.DeviceName"/> →
+    /// <c>columns-3</c>). Monitors not listed follow <see cref="DefaultZoneLayout"/>.</summary>
     public Dictionary<string, string> ZoneLayouts { get; init; } = [];
 
     /// <summary>Experimental: windows dropped into zones on a monitor join that monitor's zone flock, so the
@@ -117,11 +121,28 @@ public sealed record AppSettings
     /// Null on a fresh install, which is seeded silently (nothing to show).</summary>
     public string? LastSeenVersion { get; init; }
 
+    /// <summary>The layout a monitor uses: the one picked for it, else the default.</summary>
     public string LayoutIdFor(string deviceName)
-        => ZoneLayouts.TryGetValue(deviceName, out var id) ? id : Zones.ZoneLayout.DefaultId;
+        => ZoneLayouts.TryGetValue(deviceName, out var id) ? id : Zones.ZoneLayout.ById(DefaultZoneLayout).Id;
 
+    /// <summary>No layout has been picked for this monitor, so it follows <see cref="DefaultZoneLayout"/>.</summary>
+    public bool FollowsDefaultLayout(string deviceName) => !ZoneLayouts.ContainsKey(deviceName);
+
+    /// <summary>Pick a layout for one monitor; it stops following the default.</summary>
     public AppSettings WithLayout(string deviceName, string layoutId)
         => this with { ZoneLayouts = new Dictionary<string, string>(ZoneLayouts) { [deviceName] = layoutId } };
+
+    /// <summary>Forget the layout picked for a monitor, so it follows the default again.</summary>
+    public AppSettings WithDefaultLayoutFor(string deviceName)
+    {
+        if (!ZoneLayouts.ContainsKey(deviceName)) return this;
+        var layouts = new Dictionary<string, string>(ZoneLayouts);
+        layouts.Remove(deviceName);
+        return this with { ZoneLayouts = layouts };
+    }
+
+    /// <summary>Forget every monitor's pick, connected or not, so they all follow the default.</summary>
+    public AppSettings WithoutMonitorLayouts() => ZoneLayouts.Count == 0 ? this : this with { ZoneLayouts = [] };
 
     public static AppSettings Default { get; } = new();
 }

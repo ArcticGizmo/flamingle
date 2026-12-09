@@ -39,6 +39,9 @@ internal sealed class SettingsHost
     public required Func<long, int, SavedWindow?> CaptureWindow { get; init; }
     public required Func<MonitorInfo, string> LayoutIdFor { get; init; }
     public required Action<MonitorInfo, string> ApplyLayout { get; init; }
+    public required Action<string> ApplyDefaultLayout { get; init; }
+    public required Action<MonitorInfo> UseDefaultLayout { get; init; }
+    public required Action ClearMonitorLayouts { get; init; }
     public required Action<MonitorInfo> ShowZones { get; init; }
     public required Action<MonitorInfo> FillZones { get; init; }
     public required Action<bool> SuspendHotkeys { get; init; }
@@ -449,8 +452,7 @@ internal sealed class SettingsWindow : Window
         var s = S;
         page.Children.Add(PageTitle("Zones"));
         page.Children.Add(BodyText(
-            "Drag a window while holding the zone key to snap it into a zone. Ctrl spans several zones. Each monitor " +
-            "has its own layout."));
+            "Drag a window while holding the zone key to snap it into a zone. Ctrl spans several zones."));
 
         page.Children.Add(Row("Snap to zones", "Show the zones while dragging a window.",
             Toggle(s.ZonesEnabled, on => Update(x => x with { ZonesEnabled = on }))));
@@ -491,6 +493,10 @@ internal sealed class SettingsWindow : Window
         }
 
         page.Children.Add(SectionTitle("Layouts"));
+        page.Children.Add(BodyText(
+            "Monitors use the default layout until you pick one for that monitor here or in its layout panel. " +
+            "Changing the default moves every monitor still on it."));
+        page.Children.Add(DefaultLayout());
         foreach (var monitor in Monitors.All())
             page.Children.Add(MonitorLayouts(monitor));
     }
@@ -541,9 +547,9 @@ internal sealed class SettingsWindow : Window
         return button;
     }
 
-    private Control MonitorLayouts(MonitorInfo monitor)
+    /// <summary>A thumbnail per preset layout, <paramref name="current"/> highlighted; clicking one picks it.</summary>
+    private static WrapPanel LayoutPresets(string current, Action<string> pick)
     {
-        var current = _host.LayoutIdFor(monitor);
         var presets = new WrapPanel();
         foreach (var layout in ZoneLayout.Templates)
         {
@@ -559,28 +565,91 @@ internal sealed class SettingsWindow : Window
             };
             ToolTip.SetTip(button, layout.Name);
             var id = layout.Id;
-            button.Click += (_, _) => _host.ApplyLayout(monitor, id);
+            button.Click += (_, _) => pick(id);
             presets.Children.Add(button);
         }
+        return presets;
+    }
 
+    private static Border LayoutBlock(params Control[] children)
+    {
+        var stack = new StackPanel { Spacing = 6 };
+        stack.Children.AddRange(children);
         return new Border
         {
             Padding = new Thickness(2, 10),
             BorderBrush = Palette.Line,
             BorderThickness = new Thickness(0, 0, 0, 1),
-            Child = new StackPanel
-            {
-                Spacing = 6,
-                Children =
-                {
-                    new TextBlock { Text = monitor.Label, FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = Palette.Title },
-                    presets,
-                    ButtonRow(
-                        FlatButton("Show zones", () => _host.ShowZones(monitor)),
-                        FlatButton("Fill with open windows", () => _host.FillZones(monitor))),
-                },
-            },
+            Child = stack,
         };
+    }
+
+    private static TextBlock LayoutHeading(string text, string? note)
+    {
+        var heading = new TextBlock { FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = Palette.Title };
+        heading.Inlines!.Add(new Avalonia.Controls.Documents.Run(text));
+        if (note is not null)
+            heading.Inlines.Add(new Avalonia.Controls.Documents.Run("   " + note)
+                { FontSize = 12, FontWeight = FontWeight.Normal, Foreground = Palette.Muted });
+        return heading;
+    }
+
+    private Control DefaultLayout()
+    {
+        var current = ZoneLayout.ById(S.DefaultZoneLayout).Id;
+        return LayoutBlock(
+            LayoutHeading("Default", "every monitor without a layout of its own"),
+            LayoutPresets(current, _host.ApplyDefaultLayout),
+            ButtonRow(ClearMonitorLayoutsButton(S.ZoneLayouts.Count)));
+    }
+
+    /// <summary>Re-flows windows on every monitor, so it takes a second click to confirm.</summary>
+    private Control ClearMonitorLayoutsButton(int picks)
+    {
+        var idle = picks switch
+        {
+            0 => "No monitor has its own layout",
+            1 => "Clear 1 monitor's layout",
+            _ => $"Clear all {picks} monitors' layouts",
+        };
+        var armed = false;
+        Button? button = null;
+        button = FlatButton(idle, () =>
+        {
+            if (!armed)
+            {
+                armed = true;
+                button!.Content = "Click again — every monitor goes back to the default";
+                DispatcherTimer.RunOnce(() =>
+                {
+                    armed = false;
+                    button.Content = idle;
+                }, TimeSpan.FromSeconds(4));
+                return;
+            }
+            _host.ClearMonitorLayouts();
+        });
+        button.IsEnabled = picks > 0;
+        ToolTip.SetTip(button, "Forget the layout picked for each monitor (including ones not plugged in now), so every " +
+                               "monitor follows the default.");
+        return button;
+    }
+
+    private Control MonitorLayouts(MonitorInfo monitor)
+    {
+        var current = _host.LayoutIdFor(monitor);
+        var followsDefault = S.FollowsDefaultLayout(monitor.DeviceName);
+        var buttons = new List<Control>
+        {
+            FlatButton("Show zones", () => _host.ShowZones(monitor)),
+            FlatButton("Fill with open windows", () => _host.FillZones(monitor)),
+        };
+        if (!followsDefault) buttons.Add(FlatButton("Use the default", () => _host.UseDefaultLayout(monitor)));
+
+        return LayoutBlock(
+            LayoutHeading(monitor.Label, followsDefault ? "default" : "set for this monitor"),
+            LayoutPresets(current, id => _host.ApplyLayout(monitor, id)),
+            ButtonRow([.. buttons]));
     }
 
     private Control WindowsSnapRow(string name, string description, string setting)
