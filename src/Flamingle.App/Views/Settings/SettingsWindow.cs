@@ -294,7 +294,7 @@ internal sealed class SettingsWindow : Window
         var slot = _host.Registry.SlotOf(group);
         var open = _openFlocks.Contains(group.Id);
         var kind = group.ZoneMonitor is { } device ? $"Zones · {device.TrimStart('\\', '.')}" : "Picked by hand";
-        var meta = $"{kind} · {Count(group.Members.Count, "window")}" + (SlotHotkey(slot) is { } hk ? $" · {hk}" : "");
+        var meta = $"{kind} · {Count(group.Members.Count, "window")}";
 
         return ExpandingRow(
             Tile(slot.ToString(), slot - 1),
@@ -442,8 +442,6 @@ internal sealed class SettingsWindow : Window
     }
 
     private static bool Warning(SavedWindow w) => w.Elevated || (!w.IsChanged && !w.Packaged && (w.ExePath is null || w.Arguments is null));
-
-    private string? SlotHotkey(int slot) => Services.HotkeyService.SlotHotkeyText(S, slot);
 
     // ---- Zones ----
 
@@ -743,9 +741,6 @@ internal sealed class SettingsWindow : Window
             "anywhere to move it, adjust its splits, pick a layout. Ctrl+Z / Ctrl+Y undo and redo layout changes. " +
             "Press again (or Esc) to finish.",
             ShortcutEditor(s.LayoutMenuHotkey, v => Update(x => x with { LayoutMenuHotkey = v }))));
-
-        page.Children.Add(Row("Flock slots", "These keys plus 1–9 minimise / restore flock 1–9. None turns them off.",
-            SlotModifierPicker(s.SlotHotkeyModifiers)));
     }
 
     private Control ShortcutEditor(string current, Action<string> set)
@@ -760,42 +755,6 @@ internal sealed class SettingsWindow : Window
         ToolTip.SetTip(clear, "Turn this shortcut off");
         clear.Click += (_, _) => set("");
         return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { capture, clear } };
-    }
-
-    private Control SlotModifierPicker(string current)
-    {
-        var parsed = Core.Hotkeys.Hotkey.TryParse($"{current}+1")?.Modifiers ?? Core.Hotkeys.HotkeyModifiers.None;
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        foreach (var (flag, label) in new[]
-                 {
-                     (Core.Hotkeys.HotkeyModifiers.Control, "Ctrl"), (Core.Hotkeys.HotkeyModifiers.Alt, "Alt"),
-                     (Core.Hotkeys.HotkeyModifiers.Shift, "Shift"), (Core.Hotkeys.HotkeyModifiers.Win, "Win"),
-                 })
-        {
-            var on = parsed.HasFlag(flag);
-            var chip = new ToggleButton
-            {
-                Content = label, IsChecked = on, FontSize = 12, Padding = new Thickness(10, 4),
-                CornerRadius = new CornerRadius(12),
-            };
-            chip.IsCheckedChanged += (_, _) =>
-            {
-                var mods = chip.IsChecked == true ? parsed | flag : parsed & ~flag;
-                Update(x => x with { SlotHotkeyModifiers = ModifierText(mods) });
-            };
-            panel.Children.Add(chip);
-        }
-        return panel;
-    }
-
-    private static string ModifierText(Core.Hotkeys.HotkeyModifiers mods)
-    {
-        var parts = new List<string>();
-        if (mods.HasFlag(Core.Hotkeys.HotkeyModifiers.Control)) parts.Add("Ctrl");
-        if (mods.HasFlag(Core.Hotkeys.HotkeyModifiers.Alt)) parts.Add("Alt");
-        if (mods.HasFlag(Core.Hotkeys.HotkeyModifiers.Shift)) parts.Add("Shift");
-        if (mods.HasFlag(Core.Hotkeys.HotkeyModifiers.Win)) parts.Add("Win");
-        return string.Join("+", parts);
     }
 
     // ---- About ----

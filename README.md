@@ -91,10 +91,9 @@ folder and Quit.
 
 | To | Press |
 |---|---|
-| Put away / bring back flock *n* | `Alt+Shift+1` … `Alt+Shift+9` |
 | Edit the layout on the monitor under the cursor | `Alt+Shift+E` (again, or Esc, to finish) |
 
-Change them in Settings → Shortcuts: click one and press the new combination. To pick windows into a flock
+Change it in Settings → Shortcuts: click it and press the new combination. To pick windows into a flock
 by hand, use **New flock…** in Settings → Flocks.
 
 ### 1. Flocks: windows that minimise and restore together

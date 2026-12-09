@@ -9,6 +9,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [v0.2.6] - 2026-12-09
+
+### Removed
+
+- Flock-slot shortcuts, Alt+Shift+1–9 (less helpful than they sounded)
+
+---
+
 ## [v0.2.5] - 2026-12-09
 
 ### Added

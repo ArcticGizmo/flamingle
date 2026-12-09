@@ -160,7 +160,6 @@ public partial class App : Application
             {
                 if (_design?.IsOpen != true) _containers.ToggleEditAtCursor();
             };
-            _hotkeys.SlotRequested += slot => _controller.ToggleSlot(slot);
             ApplyHotkeys();
 
             SetupTray(desktop);
@@ -475,7 +474,7 @@ public partial class App : Application
         _settings = settings;
         _settingsFile?.Save(settings);
 
-        if (old.LayoutMenuHotkey != settings.LayoutMenuHotkey || old.SlotHotkeyModifiers != settings.SlotHotkeyModifiers)
+        if (old.LayoutMenuHotkey != settings.LayoutMenuHotkey)
             ApplyHotkeys();
         if (old.LayoutPerDesktop != settings.LayoutPerDesktop)
             _containers?.RekeyDesktops();
