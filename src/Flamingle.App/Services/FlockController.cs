@@ -75,13 +75,6 @@ internal sealed class FlockController
 
     // ---- Commands ----
 
-    public void ToggleSlot(int slot)
-    {
-        Prune();
-        if (_registry.BySlot(slot) is { } group) Toggle(group);
-        else Notice?.Invoke($"No flock in slot {slot}.");
-    }
-
     public void Toggle(Flock group)
     {
         var members = LiveMembers(group);

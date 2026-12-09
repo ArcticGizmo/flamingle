@@ -17,10 +17,6 @@ public sealed record AppSettings
     /// bar; turn Windows' off to avoid getting both.</summary>
     public bool SnapStrip { get; init; } = true;
 
-    /// <summary>Modifiers for the per-slot hotkeys: <c>{modifiers}+1</c> … <c>+9</c> toggle flock 1–9.
-    /// Empty disables them.</summary>
-    public string SlotHotkeyModifiers { get; init; } = "Alt+Shift";
-
     /// <summary>Experimental: minimising (or restoring) any one member — e.g. via its own title bar or the
     /// taskbar — takes the rest of its flock with it.</summary>
     public bool LinkedMinimise { get; init; } = true;

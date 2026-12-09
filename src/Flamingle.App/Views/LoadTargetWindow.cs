@@ -49,7 +49,7 @@ internal sealed class LoadTargetWindow : Window
         {
             Text = occupant is null
                 ? "Nothing in its zones now."
-                : $"{occupant} — minimised when this loads (restore it later with its slot hotkey or taskbar button).",
+                : $"{occupant} — minimised when this loads (restore it later from its taskbar button).",
             FontSize = 13, Foreground = occupant is null ? Palette.Fg : SettingsUi.WarnBrush, TextWrapping = TextWrapping.Wrap,
         });
 
